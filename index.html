@@ -18,7 +18,7 @@
   --red: #ff6b6b;
   --yellow: #ffd93d;
   --radius: 12px;
-  --s300: #2d2d2d;
+  --s300: #8B0000;
   --a100: #e53935;
   --b50: #ff9800;
   --b30: #ffb74d;
@@ -698,10 +698,6 @@ function renderTestItems(task) {
           <div class="test-item-expected"><strong>预期结果</strong>${item.expected}</div>
           <div class="test-item-eval">
             <div class="eval-group">
-              <label>评分 (1-10)</label>
-              <input type="number" class="eval-score-input" min="1" max="10" step="1" value="${score}" onchange="updateEval('${itemId}','score',this.value)">
-            </div>
-            <div class="eval-group">
               <label>结果</label>
               <select class="eval-yn-select" style="width:100px" onchange="updateEval('${itemId}','yn',this.value)">
                 <option value="">--</option>
@@ -770,7 +766,7 @@ function updateEval(itemId, field, value) {
     Object.keys(TEST_ITEMS).forEach(id => {
       const ev = task.evaluations[id];
       if (!ev || ev.yn === 'U') return;
-      if (!ev || ev.score == null || !ev.yn) allDone = false;
+      if (!ev || !ev.yn) allDone = false;
     });
     task.status = allDone ? 'completed' : 'pending';
   }
@@ -779,62 +775,61 @@ function updateEval(itemId, field, value) {
   saveData();
 }
 
+function updateDimScore(dimId, value) {
+  const task = data.tasks.find(t => t.id === currentTaskId);
+  if (!task) return;
+  if (!task.dimScores) task.dimScores = {};
+  const num = parseFloat(value);
+  if (isNaN(num) || value === '') {
+    delete task.dimScores[dimId];
+  } else {
+    task.dimScores[dimId] = Math.min(10, Math.max(1, num));
+  }
+  updateAllStats(task);
+  saveData();
+}
+
 function updateAllStats(task) {
-  // Calculate scores (U doesn't count)
-  let totalSum = 0, totalCount = 0;
-  const subDimScores = {};
-  const stageScores = {};
+  // Use dimension-level scores (task.dimScores)
+  if (!task.dimScores) task.dimScores = {};
 
-  SUB_DIMS.forEach(dim => {
-    let sum = 0, count = 0;
-    dim.items.forEach(id => {
-      const ev = task.evaluations[id];
-      if (ev && ev.yn !== 'U' && ev.score != null) { sum += ev.score; count++; }
-    });
-    subDimScores[dim.id] = count > 0 ? sum / count : null;
-  });
+  // Sub-dimension grid - with editable score input
+  const subDimGrid = document.getElementById('sub-dim-grid');
+  subDimGrid.innerHTML = SUB_DIMS.map(dim => {
+    const score = task.dimScores[dim.id];
+    const color = score != null ? (score >= 8 ? 'var(--green)' : score >= 6 ? 'var(--yellow)' : 'var(--red)') : 'var(--text2)';
+    const passCount = dim.items.filter(id => task.evaluations[id]?.yn === 'Y').length;
+    const failCount = dim.items.filter(id => task.evaluations[id]?.yn === 'N').length;
+    const limitedCount = dim.items.filter(id => task.evaluations[id]?.yn === 'L').length;
+    const untestedCount = dim.items.filter(id => !task.evaluations[id] || task.evaluations[id]?.yn === 'U').length;
+    const evaluatedCount = dim.items.length - untestedCount;
+    return `<div class="sub-dim-item" style="cursor:pointer" onclick="filterDim('${dim.id}')">
+      <div class="sub-dim-label">${dim.name}</div>
+      <div style="display:flex;align-items:center;gap:4px;margin-top:4px">
+        <input type="number" class="dim-score-input" min="1" max="10" step="0.1" value="${score != null ? score : ''}" placeholder="--" style="width:55px;background:transparent;border:1px solid var(--border);border-radius:4px;padding:2px 4px;color:${color};font-size:16px;font-weight:600;text-align:center;outline:none" onclick="event.stopPropagation()" onchange="updateDimScore('${dim.id}',this.value)" onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'">
+        <span style="font-size:12px;color:var(--text2)">/ 10</span>
+      </div>
+      <div class="sub-dim-detail">${evaluatedCount}/${dim.items.length} 项已评 | Y:${passCount} N:${failCount} L:${limitedCount}</div>
+    </div>`;
+  }).join('');
 
-  STAGES.forEach(stage => {
-    let sum = 0, count = 0;
-    stage.items.forEach(id => {
-      const ev = task.evaluations[id];
-      if (ev && ev.yn !== 'U' && ev.score != null) { sum += ev.score; count++; }
-    });
-    stageScores[stage.id] = count > 0 ? sum / count : null;
-  });
-
-  // Total score = average of sub-dimension scores
-  const validDims = Object.values(subDimScores).filter(s => s !== null);
-  const totalScore = validDims.length > 0 ? validDims.reduce((a, b) => a + b, 0) / validDims.length : null;
+  // Total score = average of dimension scores
+  const dimScoreValues = Object.values(task.dimScores).filter(s => s != null);
+  const totalScore = dimScoreValues.length > 0 ? dimScoreValues.reduce((a, b) => a + b, 0) / dimScoreValues.length : null;
   task.totalScore = totalScore;
 
   // Update UI
   document.getElementById('detail-total-score').textContent = totalScore !== null ? totalScore.toFixed(1) : '--';
 
-  // Sub-dimension grid
-  const subDimGrid = document.getElementById('sub-dim-grid');
-  subDimGrid.innerHTML = SUB_DIMS.map(dim => {
-    const score = subDimScores[dim.id];
-    const color = score !== null ? (score >= 8 ? 'var(--green)' : score >= 6 ? 'var(--yellow)' : 'var(--red)') : 'var(--text2)';
-    const count = dim.items.filter(id => task.evaluations[id]?.yn !== 'U' && task.evaluations[id]?.score != null).length;
-    return `<div class="sub-dim-item" style="cursor:pointer" onclick="filterDim('${dim.id}')">
-      <div class="sub-dim-label">${dim.name}</div>
-      <div class="sub-dim-score" style="color:${color}">${score !== null ? score.toFixed(1) : '--'}</div>
-      <div class="sub-dim-detail">${count}/${dim.items.length} 项已评</div>
-    </div>`;
-  }).join('');
-
   // Stage summary
   const stageSummary = document.getElementById('stage-summary');
   stageSummary.innerHTML = STAGES.map(stage => {
-    const score = stageScores[stage.id];
     const passCount = stage.items.filter(id => task.evaluations[id]?.yn === 'Y').length;
     const failCount = stage.items.filter(id => task.evaluations[id]?.yn === 'N').length;
     const limitedCount = stage.items.filter(id => task.evaluations[id]?.yn === 'L').length;
-    const untestedCount = stage.items.filter(id => task.evaluations[id]?.yn === 'U').length;
+    const untestedCount = stage.items.filter(id => !task.evaluations[id] || task.evaluations[id]?.yn === 'U').length;
     return `<div class="stage-item">
       <div class="stage-item-label">${stage.icon} ${stage.name}</div>
-      <div class="stage-item-value">${score !== null ? score.toFixed(1) : '--'}分</div>
       <div class="stage-item-label">Y:${passCount} N:${failCount} L:${limitedCount} U:${untestedCount}</div>
     </div>`;
   }).join('');
@@ -1373,12 +1368,10 @@ function generateReportHTML(task) {
   
   const dimData = [];
   SUB_DIMS.forEach(dim => {
-    let sum = 0, count = 0;
     const notes = [];
     const attachments = [];
     dim.items.forEach(id => {
       const ev = task.evaluations[id];
-      if (ev && ev.yn !== 'U' && ev.score != null) { sum += ev.score; count++; }
       if (ev?.yn === 'Y') {
         const note = ev.note || TEST_ITEMS[id].expected;
         notes.push({ name: TEST_ITEMS[id].name, note });
@@ -1392,7 +1385,8 @@ function generateReportHTML(task) {
         });
       }
     });
-    const score = count > 0 ? sum / count : null;
+    // 使用 task.dimScores 中的子维度评分
+    const score = task.dimScores?.[dim.id] ?? null;
     dimData.push({ dim, score, notes, attachments });
   });
   
