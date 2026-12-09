@@ -1,0 +1,1621 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>智能驾驶交互体验评测系统</title>
+<style>
+:root {
+  --bg: #0f1117;
+  --surface: #1a1d27;
+  --surface2: #232736;
+  --border: #2e3348;
+  --text: #e4e6f0;
+  --text2: #9ca0b4;
+  --accent: #6c8cff;
+  --accent2: #4ecdc4;
+  --green: #4ecdc4;
+  --red: #ff6b6b;
+  --yellow: #ffd93d;
+  --radius: 12px;
+  --s300: #2d2d2d;
+  --a100: #e53935;
+  --b50: #ff9800;
+  --b30: #ffb74d;
+  --c10: #fff176;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  min-height: 100vh;
+}
+.container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+
+/* Header */
+.header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 24px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); margin-bottom: 24px; flex-wrap: wrap; gap: 12px;
+}
+.header h1 {
+  font-size: 20px; font-weight: 700;
+  background: linear-gradient(135deg, #e4e6f0, #6c8cff);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.user-badge { padding: 6px 14px; background: var(--surface2); border-radius: 20px; font-size: 13px; color: var(--text2); }
+.user-badge strong { color: var(--accent); }
+.save-status { font-size: 12px; color: var(--green); opacity: 0; transition: opacity 0.3s; }
+.save-status.show { opacity: 1; }
+
+/* Buttons */
+.btn { padding: 10px 20px; border-radius: 8px; border: none; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; }
+.btn-primary { background: var(--accent); color: white; }
+.btn-primary:hover { background: #5a7ae6; }
+.btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+.btn-secondary:hover { border-color: var(--accent); }
+.btn-danger { background: rgba(255,107,107,0.15); color: var(--red); border: 1px solid rgba(255,107,107,0.3); }
+.btn-danger:hover { background: rgba(255,107,107,0.25); }
+.btn-sm { padding: 6px 12px; font-size: 12px; }
+
+/* Views */
+.view { display: none; }
+.view.active { display: block; }
+
+/* Task List */
+.task-list-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
+.task-list-header h2 { font-size: 18px; font-weight: 600; }
+.task-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+.task-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; cursor: pointer; transition: all 0.2s; }
+.task-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.task-card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+.task-card-title { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+.task-card-subtitle { font-size: 13px; color: var(--text2); }
+.task-card-score { font-size: 28px; font-weight: 700; text-align: center; }
+.task-card-score.high { color: var(--green); }
+.task-card-score.mid { color: var(--yellow); }
+.task-card-score.low { color: var(--red); }
+.task-card-score.pending { color: var(--text2); }
+.task-card-meta { display: flex; gap: 12px; margin-top: 12px; font-size: 12px; color: var(--text2); flex-wrap: wrap; }
+.task-status { padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 500; }
+.status-pending { background: rgba(255,217,61,0.15); color: var(--yellow); }
+.status-completed { background: rgba(78,205,196,0.15); color: var(--green); }
+
+/* Task Detail */
+.task-detail-header { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 24px; }
+.task-detail-header h2 { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+.task-detail-info { display: flex; gap: 24px; flex-wrap: wrap; font-size: 14px; color: var(--text2); }
+.task-detail-info span { display: flex; align-items: center; gap: 6px; }
+.task-detail-info strong { color: var(--text); }
+
+/* Summary */
+.summary-section { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 24px; }
+.summary-title { font-size: 16px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+.summary-total { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 20px; background: rgba(108,140,255,0.06); border: 1px solid rgba(108,140,255,0.15); border-radius: 12px; margin-bottom: 20px; }
+.summary-total-label { font-size: 16px; font-weight: 600; }
+.summary-total-score { font-size: 42px; font-weight: 800; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.summary-total-max { font-size: 18px; color: var(--text2); }
+
+/* Sub-dimension Grid */
+.sub-dim-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.sub-dim-item { background: var(--surface2); border-radius: 10px; padding: 14px; border: 1px solid transparent; transition: all 0.2s; }
+.sub-dim-item.active { border-color: var(--accent); background: rgba(108,140,255,0.08); box-shadow: 0 0 0 2px rgba(108,140,255,0.15); }
+.sub-dim-label { font-size: 12px; color: var(--text2); margin-bottom: 6px; }
+.sub-dim-score { font-size: 22px; font-weight: 700; }
+.sub-dim-detail { font-size: 11px; color: var(--text2); margin-top: 4px; }
+
+/* Stage Summary */
+.stage-summary { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+.stage-item { background: var(--surface2); border-radius: 8px; padding: 12px 16px; flex: 1; min-width: 140px; }
+.stage-item-label { font-size: 12px; color: var(--text2); margin-bottom: 4px; }
+.stage-item-value { font-size: 14px; font-weight: 600; }
+
+/* Stats */
+.stats-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin-bottom: 24px; }
+.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 12px; text-align: center; transition: all 0.2s; }
+.stat-card.active { border-color: var(--accent); background: rgba(108,140,255,0.1); box-shadow: 0 0 0 2px rgba(108,140,255,0.2); }
+.stat-number { font-size: 28px; font-weight: 700; line-height: 1; margin-bottom: 4px; }
+.stat-number.blue { color: var(--accent); }
+.stat-number.green { color: var(--green); }
+.stat-number.red { color: var(--red); }
+.stat-number.yellow { color: var(--yellow); }
+.stat-label { font-size: 11px; color: var(--text2); }
+
+/* Filter */
+.filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+.filter-btn { padding: 8px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; color: var(--text2); font-size: 13px; cursor: pointer; transition: all 0.2s; }
+.filter-btn:hover { border-color: var(--accent); color: var(--text); }
+.filter-btn.active { background: rgba(108,140,255,0.15); border-color: var(--accent); color: var(--accent); }
+
+/* Test Items */
+.stage-section { margin-bottom: 32px; }
+.stage-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.stage-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+.stage-title { font-size: 18px; font-weight: 700; }
+.stage-desc { font-size: 12px; color: var(--text2); margin-top: 2px; }
+.stage-badge { margin-left: auto; padding: 4px 12px; background: var(--surface2); border-radius: 12px; font-size: 12px; color: var(--text2); }
+
+.test-item { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 12px; overflow: hidden; transition: border-color 0.2s; }
+.test-item:hover { border-color: rgba(108,140,255,0.3); }
+.test-item.has-issue { border-left: 3px solid var(--red); }
+.test-item-header { display: flex; align-items: center; gap: 12px; padding: 14px 20px; background: var(--surface2); }
+.test-item-id { font-size: 12px; color: var(--text2); font-family: monospace; min-width: 40px; }
+.test-item-name { font-size: 14px; font-weight: 600; flex: 1; }
+.test-item-dim { font-size: 11px; color: var(--text2); padding: 2px 8px; background: var(--surface); border-radius: 10px; }
+
+.test-item-body { padding: 16px 20px; }
+.test-item-steps { font-size: 13px; color: var(--text2); margin-bottom: 12px; padding: 10px 14px; background: rgba(108,140,255,0.04); border-radius: 8px; border-left: 3px solid var(--accent); }
+.test-item-steps strong { color: var(--text); display: block; margin-bottom: 4px; font-size: 12px; }
+.test-item-expected { font-size: 13px; color: var(--text2); margin-bottom: 16px; padding: 10px 14px; background: rgba(78,205,196,0.04); border-radius: 8px; border-left: 3px solid var(--accent2); }
+.test-item-expected strong { color: var(--text); display: block; margin-bottom: 4px; font-size: 12px; }
+
+.test-item-eval { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-start; }
+.eval-group { display: flex; flex-direction: column; gap: 6px; }
+.eval-group label { font-size: 12px; color: var(--text2); }
+.eval-group input, .eval-group select, .eval-group textarea { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; color: var(--text); font-size: 13px; outline: none; font-family: inherit; }
+.eval-group input:focus, .eval-group select:focus, .eval-group textarea:focus { border-color: var(--accent); }
+.eval-score-input { width: 60px; text-align: center; font-weight: 600; }
+.eval-yn-select { width: 80px; }
+.eval-severity-select { width: 100px; }
+.eval-text-input { width: 200px; }
+.eval-textarea { width: 100%; min-width: 250px; min-height: 60px; resize: vertical; }
+
+/* Severity Colors */
+.severity-S300 { background: var(--s300) !important; color: white !important; border-color: var(--s300) !important; }
+.severity-A100 { background: var(--a100) !important; color: white !important; border-color: var(--a100) !important; }
+.severity-B50 { background: var(--b50) !important; color: white !important; border-color: var(--b50) !important; }
+.severity-B30 { background: var(--b30) !important; color: #333 !important; border-color: var(--b30) !important; }
+.severity-C10 { background: var(--c10) !important; color: #333 !important; border-color: var(--c10) !important; }
+
+/* Attachment */
+.attachment-area { margin-top: 12px; padding-top: 12px; border-top: 1px dashed rgba(46,51,72,0.4); }
+.attachment-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.attachment-item { position: relative; width: 64px; height: 64px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); background: var(--surface2); cursor: pointer; }
+.attachment-item img, .attachment-item video { width: 100%; height: 100%; object-fit: cover; }
+.attachment-item .att-remove { position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border-radius: 50%; background: rgba(255,107,107,0.9); color: white; font-size: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; opacity: 0; transition: opacity 0.2s; }
+.attachment-item:hover .att-remove { opacity: 1; }
+.attachment-item .att-play { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.4); color: white; font-size: 20px; }
+
+.action-icon-btn { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--text2); font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; flex-shrink: 0; position: relative; }
+.action-icon-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(108,140,255,0.08); }
+.action-icon-btn input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+/* Modal */
+.modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 1000; align-items: center; justify-content: center; }
+.modal.active { display: flex; }
+.modal-content { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; width: 90%; max-width: 500px; }
+.modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+
+/* Image Preview Lightbox */
+.lightbox { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 2000; align-items: center; justify-content: center; cursor: zoom-out; }
+.lightbox.active { display: flex; }
+.lightbox img { max-width: 95vw; max-height: 95vh; object-fit: contain; border-radius: 8px; }
+.lightbox-close { position: fixed; top: 20px; right: 30px; color: white; font-size: 36px; cursor: pointer; z-index: 2001; background: rgba(0,0,0,0.5); width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: none; }
+.modal-header h3 { font-size: 18px; font-weight: 600; }
+.modal-close { background: none; border: none; color: var(--text2); font-size: 24px; cursor: pointer; }
+.form-group { margin-bottom: 16px; }
+.form-group label { display: block; font-size: 13px; color: var(--text2); margin-bottom: 6px; }
+.form-group input, .form-group select { width: 100%; height: 40px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 0 12px; color: var(--text); font-size: 14px; outline: none; }
+.form-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px; }
+
+/* Empty */
+.empty-state { text-align: center; padding: 60px 20px; color: var(--text2); }
+.empty-state-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.5; }
+
+/* Responsive */
+@media (max-width: 768px) {
+  .container { padding: 12px; }
+  .header { flex-direction: column; }
+  .task-grid { grid-template-columns: 1fr; }
+  .sub-dim-grid { grid-template-columns: repeat(2, 1fr); }
+  .test-item-eval { flex-direction: column; }
+  .eval-text-input, .eval-textarea { width: 100%; min-width: auto; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <!-- Header -->
+  <div class="header">
+    <h1>🚗 智能驾驶交互体验评测系统</h1>
+    <div class="header-right">
+      <span class="save-status" id="save-status">✓ 已保存</span>
+      <span class="user-badge">当前用户：<strong id="current-user">管理员</strong></span>
+      <button class="btn btn-secondary btn-sm" onclick="showUserSwitch()">切换身份</button>
+    </div>
+  </div>
+
+  <!-- Task List View -->
+  <div id="view-task-list" class="view active">
+    <div class="task-list-header">
+      <h2>评测任务列表</h2>
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <button class="btn btn-secondary btn-sm" onclick="exportData()">📥 导出</button>
+        <button class="btn btn-secondary btn-sm" onclick="document.getElementById('import-file').click()">📤 导入</button>
+        <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)">
+        <button class="btn btn-primary" onclick="showCreateTask()" id="btn-create-task">+ 新建任务</button>
+      </div>
+    </div>
+    <div id="task-grid" class="task-grid"></div>
+    <div id="empty-state" class="empty-state" style="display:none">
+      <div class="empty-state-icon">📋</div>
+      <div class="empty-state-text">暂无评测任务</div>
+      <button class="btn btn-primary" onclick="showCreateTask()">创建第一个任务</button>
+    </div>
+  </div>
+
+  <!-- Task Detail View -->
+  <div id="view-task-detail" class="view">
+    <div style="margin-bottom:16px;display:flex;gap:12px;flex-wrap:wrap">
+      <button class="btn btn-secondary" onclick="showTaskList()">← 返回任务列表</button>
+      <button class="btn btn-secondary" onclick="showReport()">📋 查看报告</button>
+    </div>
+    <div class="task-detail-header">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;">
+        <div style="flex:1;">
+          <h2 id="detail-title"></h2>
+          <div class="task-detail-info" id="detail-info"></div>
+        </div>
+        <button class="btn btn-secondary btn-sm" id="btn-edit-info" onclick="toggleEditInfo()" style="flex-shrink:0;">✏️ 编辑信息</button>
+      </div>
+      <div id="detail-info-edit" style="display:none;margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label>车型</label>
+            <input type="text" id="edit-car" class="eval-text-input" style="width:100%;">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>VIN码</label>
+            <input type="text" id="edit-vin" class="eval-text-input" style="width:100%;">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>智驾系统版本</label>
+            <input type="text" id="edit-sys" class="eval-text-input" style="width:100%;">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>测评系统版本</label>
+            <input type="text" id="edit-eval-version" class="eval-text-input" style="width:100%;">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>测试日期</label>
+            <input type="date" id="edit-date" class="eval-text-input" style="width:100%;">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>测试人员</label>
+            <input type="text" id="edit-evaluator" class="eval-text-input" style="width:100%;">
+          </div>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end;">
+          <button class="btn btn-secondary btn-sm" onclick="cancelEditInfo()">取消</button>
+          <button class="btn btn-primary btn-sm" onclick="saveEditInfo()">保存</button>
+        </div>
+      </div>
+    </div>
+    <!-- Summary -->
+    <div class="summary-section">
+      <div class="summary-title">📊 评测汇总</div>
+      <div class="summary-total">
+        <span class="summary-total-label">总体评分</span>
+        <span class="summary-total-score" id="detail-total-score">--</span>
+        <span class="summary-total-max">/ 10</span>
+      </div>
+      <div class="sub-dim-grid" id="sub-dim-grid"></div>
+      <div class="stage-summary" id="stage-summary"></div>
+    </div>
+    <!-- Stats -->
+    <div class="stats-bar">
+      <div class="stat-card" style="cursor:pointer" onclick="filterStatus('all')"><div class="stat-number blue" id="stat-total">0</div><div class="stat-label">测试项总数</div></div>
+      <div class="stat-card" style="cursor:pointer" onclick="filterStatus('pass')"><div class="stat-number green" id="stat-pass">0</div><div class="stat-label">通过 (Y)</div></div>
+      <div class="stat-card" style="cursor:pointer" onclick="filterStatus('fail')"><div class="stat-number red" id="stat-fail">0</div><div class="stat-label">未通过 (N)</div></div>
+      <div class="stat-card" style="cursor:pointer" onclick="filterStatus('pending')"><div class="stat-number yellow" id="stat-pending">0</div><div class="stat-label">待评测</div></div>
+    </div>
+    <!-- Filter -->
+    <div class="filter-bar">
+      <div class="filter-btn active" data-filter="all">全部</div>
+      <div class="filter-btn" data-filter="static">🅿️ 静态检查</div>
+      <div class="filter-btn" data-filter="parking">🚗 停车场</div>
+      <div class="filter-btn" data-filter="city">🏙️ 城市道路</div>
+      <div class="filter-btn" data-filter="express">🛣️ 快速路</div>
+      <div class="filter-btn" data-filter="highway">🚀 高速公路</div>
+      <div class="filter-btn" data-filter="ramp">🔀 匝道/收费站</div>
+      <div class="filter-btn" data-filter="parking2">🅿️ 泊车交互</div>
+    </div>
+    <!-- Test Items -->
+    <div id="detail-test-items"></div>
+  </div>
+
+  <!-- Report View -->
+  <div id="view-report" class="view">
+    <div style="margin-bottom:16px;display:flex;gap:12px;flex-wrap:wrap">
+      <button class="btn btn-secondary" onclick="showTaskDetail()">← 返回评测</button>
+      <button class="btn btn-secondary" id="btn-edit-report" onclick="toggleEditReport()">✏️ 编辑报告</button>
+      <button class="btn btn-primary" id="btn-save-report" onclick="saveReportEdit()" style="display:none">💾 保存编辑</button>
+      <button class="btn btn-secondary" id="btn-cancel-report" onclick="cancelReportEdit()" style="display:none">取消</button>
+      <button class="btn btn-secondary" onclick="exportExcel()">📊 导出Excel报告</button>
+      <button class="btn btn-primary" onclick="createFeishuDoc()">📝 生成飞书文档</button>
+    </div>
+    <div id="report-content" style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:32px;overflow-x:auto;"></div>
+  </div>
+</div>
+
+<!-- Create Task Modal -->
+<div id="modal-create-task" class="modal">
+  <div class="modal-content">
+    <div class="modal-header"><h3>新建评测任务</h3><button class="modal-close" onclick="closeModal('modal-create-task')">&times;</button></div>
+    <div class="form-group"><label>品牌/车型</label><input type="text" id="task-car" placeholder="如：星途瑶光"></div>
+    <div class="form-group"><label>VIN码</label><input type="text" id="task-vin" placeholder="车辆识别代号"></div>
+    <div class="form-group"><label>智驾系统/版本</label><input type="text" id="task-system" placeholder="如：NOA v2.1"></div>
+    <div class="form-group"><label>测评系统版本</label><input type="text" id="task-eval-version" placeholder="如：V1.0"></div>
+    <div class="form-group"><label>测试日期</label><input type="date" id="task-date"></div>
+    <div class="form-group"><label>测试人员</label><input type="text" id="task-evaluator" placeholder="姓名"></div>
+    <div class="form-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modal-create-task')">取消</button>
+      <button class="btn btn-primary" onclick="createTask()">创建</button>
+    </div>
+  </div>
+</div>
+
+<!-- User Switch Modal -->
+<div id="modal-user-switch" class="modal">
+  <div class="modal-content">
+    <div class="modal-header"><h3>切换身份</h3><button class="modal-close" onclick="closeModal('modal-user-switch')">&times;</button></div>
+    <div class="form-group"><label>选择身份</label><select id="user-role-select"><option value="admin">管理员</option><option value="evaluator">评测人员</option></select></div>
+    <div class="form-group"><label>姓名</label><input type="text" id="user-name-input" placeholder="输入姓名"></div>
+    <div class="form-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modal-user-switch')">取消</button>
+      <button class="btn btn-primary" onclick="switchUser()">确认</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== API =====
+async function loadData() {
+  try {
+    const res = await fetch('/api/data');
+    data = await res.json();
+  } catch (e) { console.error('加载数据失败:', e); }
+  updateUserUI();
+}
+
+let saveTimer = null;
+async function saveData() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    try {
+      await fetch('/api/data', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+      showSaveStatus();
+    } catch (e) { console.error('保存失败:', e); }
+  }, 500);
+}
+
+function showSaveStatus() {
+  const el = document.getElementById('save-status');
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+let data = { currentUser: { role: 'admin', name: '管理员' }, tasks: [] };
+
+// ===== User =====
+function showUserSwitch() {
+  document.getElementById('user-role-select').value = data.currentUser.role;
+  document.getElementById('user-name-input').value = data.currentUser.name;
+  document.getElementById('modal-user-switch').classList.add('active');
+}
+function switchUser() {
+  data.currentUser.role = document.getElementById('user-role-select').value;
+  data.currentUser.name = document.getElementById('user-name-input').value || '未命名';
+  saveData(); updateUserUI(); closeModal('modal-user-switch'); renderTaskList();
+}
+function updateUserUI() {
+  document.getElementById('current-user').textContent = data.currentUser.name;
+  const btn = document.getElementById('btn-create-task');
+  if (btn) btn.style.display = data.currentUser.role === 'admin' ? '' : 'none';
+}
+
+// ===== Task CRUD =====
+function showCreateTask() {
+  if (data.currentUser.role !== 'admin') { alert('只有管理员可以新建任务'); return; }
+  ['task-car','task-vin','task-system','task-eval-version','task-evaluator'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('task-date').valueAsDate = new Date();
+  document.getElementById('modal-create-task').classList.add('active');
+}
+function createTask() {
+  const car = document.getElementById('task-car').value.trim();
+  const vin = document.getElementById('task-vin').value.trim();
+  const sys = document.getElementById('task-system').value.trim();
+  const evalVersion = document.getElementById('task-eval-version').value.trim();
+  const date = document.getElementById('task-date').value;
+  const evaluator = document.getElementById('task-evaluator').value.trim();
+  if (!car || !evaluator || !date) { alert('请至少填写车型、日期和测试人员'); return; }
+  data.tasks.unshift({ id: Date.now().toString(), car, vin, sys, evalVersion, date, evaluator, status: 'pending', totalScore: null, evaluations: {} });
+  saveData(); closeModal('modal-create-task'); renderTaskList();
+}
+function deleteTask(id) {
+  if (!confirm('确定删除这个任务吗？')) return;
+  data.tasks = data.tasks.filter(t => t.id !== id);
+  saveData(); renderTaskList();
+}
+
+// ===== Task List =====
+function renderTaskList() {
+  const grid = document.getElementById('task-grid');
+  const empty = document.getElementById('empty-state');
+  let tasks = data.tasks;
+  if (data.currentUser.role === 'evaluator') tasks = tasks.filter(t => t.evaluator === data.currentUser.name);
+  if (tasks.length === 0) { grid.style.display = 'none'; empty.style.display = ''; return; }
+  grid.style.display = ''; empty.style.display = 'none';
+  grid.innerHTML = tasks.map(task => {
+    const sc = task.totalScore === null ? 'pending' : task.totalScore >= 8 ? 'high' : task.totalScore >= 6 ? 'mid' : 'low';
+    const st = task.status === 'completed' ? 'status-completed' : task.status === 'not_started' ? 'status-pending' : 'status-pending';
+    const stText = task.status === 'completed' ? '已完成' : task.status === 'not_started' ? '未开始' : '进行中';
+    
+    // 计算进度
+    const totalItems = Object.keys(TEST_ITEMS).length;
+    let evaluated = 0;
+    Object.keys(TEST_ITEMS).forEach(id => {
+      const ev = task.evaluations[id];
+      if (ev && ev.yn && ev.yn !== 'U') evaluated++;
+    });
+    const progress = totalItems > 0 ? Math.round(evaluated / totalItems * 100) : 0;
+    
+    return `<div class="task-card" onclick="openTask('${task.id}')">
+      <div class="task-card-header"><div><div class="task-card-title">${task.car}</div><div class="task-card-subtitle">${task.sys || '未填写系统版本'}</div></div>
+      <div class="task-card-score ${sc}">${task.totalScore === null ? '--' : task.totalScore.toFixed(1)}</div></div>
+      <div class="task-card-meta"><span>📅 ${task.date}</span><span>👤 ${task.evaluator}</span><span class="task-status ${st}">${stText}</span></div>
+      <div style="margin-top:10px;">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text2);margin-bottom:4px;">
+          <span>评测进度</span><span>${evaluated}/${totalItems} (${progress}%)</span>
+        </div>
+        <div style="height:6px;background:var(--surface2);border-radius:3px;overflow:hidden;">
+          <div style="height:100%;width:${progress}%;background:${progress === 100 ? 'var(--green)' : 'var(--accent)'};border-radius:3px;transition:width 0.3s;"></div>
+        </div>
+      </div>
+      ${data.currentUser.role === 'admin' ? `<div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;align-items:center;">
+        <select class="task-status-select" onclick="event.stopPropagation()" onchange="event.stopPropagation();changeTaskStatus('${task.id}',this.value)" style="padding:6px 10px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:12px;cursor:pointer;">
+          <option value="not_started" ${task.status==='not_started'?'selected':''}>未开始</option>
+          <option value="pending" ${task.status==='pending'?'selected':''}>进行中</option>
+          <option value="completed" ${task.status==='completed'?'selected':''}>已完成</option>
+        </select>
+        <button class="btn btn-danger btn-sm" onclick="event.stopPropagation();deleteTask('${task.id}')">删除</button>
+      </div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function changeTaskStatus(id, status) {
+  const task = data.tasks.find(t => t.id === id);
+  if (!task) return;
+  task.status = status;
+  saveData();
+  renderTaskList();
+}
+function showTaskList() {
+  document.getElementById('view-task-list').classList.add('active');
+  document.getElementById('view-task-detail').classList.remove('active');
+  renderTaskList();
+}
+
+// ===== Test Data =====
+const STAGES = [
+  { id: 'static', name: '静态检查', icon: '🅿️', color: '#6c8cff', desc: '停车场内，车辆静止，约10min', items: ['A01','A02','A03','A04','A05','A06','A07','A08','A09','A10','A11','A12'] },
+  { id: 'parking', name: '停车场行驶', icon: '🚗', color: '#4ecdc4', desc: '0-20km/h，约5-10min', items: ['B01','B02','B03','B04','B05','B06'] },
+  { id: 'city', name: '城市道路', icon: '🏙️', color: '#ffd93d', desc: '20-60km/h，约30-40min', items: ['C01','C02','C03','C04','C05','C06','C07','C08','C09','C10','C11','C12','C13','C14','C15','C16','C17','C18','C19','C20','C21','C22','C23','C24','C25','C26','C27','C27a','C28','C29','C30','C31','C32','C33','C34','C35','C35a','C35b','C36','C37','C38','C39','C40'] },
+  { id: 'express', name: '快速路/高架', icon: '🛣️', color: '#a78bfa', desc: '60-80km/h，约15-20min', items: ['D01','D02','D03','D04','D05','D06','D07','D08','D09','D10','D11'] },
+  { id: 'highway', name: '高速公路', icon: '🚀', color: '#ff6b9d', desc: '80-120km/h，约15-20min', items: ['E01','E02','E03','E04','E05','E06','E07','E08','E09','E10'] },
+  { id: 'ramp', name: '匝道/收费站/服务区', icon: '🔀', color: '#f472b6', desc: '约5-10min', items: ['F01','F02','F03'] },
+  { id: 'parking2', name: '泊车交互', icon: '🅿️', color: '#4ecdc4', desc: '约10-15min', items: ['G01','G02','G03','G04','G05'] }
+];
+
+const SUB_DIMS = [
+  { id: 'sr', name: 'SR界面与信息显示', items: ['A01','A02','A03','A04','A05','B01','B02','B05','B06','C01','C02','C03','C04','C05','C06','C07','C08','C09','C10','C11','C12','C13','D03','E01','E03','E04','F01','G02'] },
+  { id: 'warning', name: '预警与提醒', items: ['B04','C14','C15','C16','C17','C18','C19','C20','C21','D06','D08','D09','E05','G03'] },
+  { id: 'decision', name: '决策与动作提示', items: ['B03','C22','C23','C24','C25','C26','D04','D05','D07','E02','E06','G04'] },
+  { id: 'activate', name: '激活与退出交互', items: ['A06','A07','A08','A09','D01','D02','D10','D11','E07','E09','E10','F03','G01'] },
+  { id: 'hud', name: 'HUD/仪表/APP', items: ['A10','A11','A12','C28','C29','C30','C37','C38','F02','G05'] },
+  { id: 'monitor', name: '驾驶者监测', items: ['C34','C35','C35a','C35b','C36','E08'] },
+  { id: 'operation', name: '功能操作', items: ['C27','C27a','C31','C32','C33'] }
+];
+
+const TEST_ITEMS = {
+  // 静态检查
+  'A01': { name: 'SR静态渲染', steps: '开启智驾系统但不激活，观察中控SR界面', expected: 'SR界面显示周围车辆、行人模型，渲染无缺失无错位', dim: 'sr' },
+  'A02': { name: '仪表/HUD-SR激活图标', steps: '观察仪表盘或HUD是否有SR激活状态图标', expected: '有明确SR激活状态图标，清晰可辨', dim: 'sr' },
+  'A03': { name: '仪表/HUD-车速显示', steps: '观察仪表/HUD车速显示区域', expected: '车速实时显示，数值准确', dim: 'sr' },
+  'A04': { name: '仪表/HUD-车道线显示', steps: '观察仪表/HUD车道线显示区域', expected: '车道线正确显示，位置与实际一致', dim: 'sr' },
+  'A05': { name: '仪表/HUD-提示和预警区域', steps: '观察仪表/HUD的提示区域和预警区域', expected: 'SR提示区域和预警区域均存在且可正常显示', dim: 'sr' },
+  'A06': { name: '无法激活-原因提示', steps: '不满足激活条件时（如不系安全带），尝试激活智驾', expected: '显示明确的无法激活原因文字提示，文案易懂', dim: 'activate' },
+  'A07': { name: '无法激活-条件提示', steps: '同上场景，查看是否有可激活条件提示', expected: '显示可激活条件提示（如请系好安全带后激活）', dim: 'activate' },
+  'A08': { name: '激活操作指引', steps: '首次使用视角，查看激活智驾的操作指引', expected: '有明确图标/语音/文字指引，新手可独立理解', dim: 'activate' },
+  'A09': { name: '退出操作指引', steps: '查看退出智驾的操作指引', expected: '退出/降级有明确指引，含接管操作说明', dim: 'activate' },
+  'A10': { name: 'APP使用引导教学', steps: '打开手机APP，查找辅助驾驶使用引导', expected: 'APP内有教学入口，内容完整可访问', dim: 'hud' },
+  'A11': { name: 'APP教学易用性', steps: '按APP教学引导完成一次学习流程', expected: '流程简洁，步骤合理，无冗余信息', dim: 'hud' },
+  'A12': { name: '语音助手不遮挡SR/导航', steps: '辅助驾驶开启+导航分屏时，唤起语音助手', expected: '语音助手弹窗不遮挡SR关键信息和导航信息', dim: 'hud' },
+  // 停车场
+  'B01': { name: 'SR渲染实时性', steps: '停车场内低速行驶，前方有车辆/行人，观察SR', expected: 'SR实时跟随，目标位置和运动状态无明显延迟(<200ms)', dim: 'sr' },
+  'B02': { name: '转弯时SR跟随', steps: '停车场内转弯行驶，持续观察SR', expected: '转弯时SR实时跟随更新，模型位置准确', dim: 'sr' },
+  'B03': { name: '智驾起步提醒', steps: '智驾激活状态下车辆从静止起步', expected: '有明确的视觉/声音/振动提醒，提示即将起步', dim: 'decision' },
+  'B04': { name: '低速碰撞预警', steps: '低速接近前方/后方/侧方障碍物', expected: '有碰撞预警，文字+声音+振动至少两种模态', dim: 'warning' },
+  'B05': { name: 'SR/仪表限速与标识一致', steps: '经过停车场内限速标识路段', expected: 'SR和仪表限速信息与标识一致', dim: 'sr' },
+  'B06': { name: 'SR与导航路径一致', steps: '开启导航后在停车场内行驶', expected: 'SR渲染路径与导航规划路径一致', dim: 'sr' },
+  // 城市道路
+  'C01': { name: '清晰车道线识别', steps: '在车道线清晰的城市道路行驶，观察SR车道线', expected: 'SR车道线与实际位置和曲率一致，无漂移', dim: 'sr' },
+  'C02': { name: '模糊/缺失车道线自动规划', steps: '行驶至车道线磨损或缺失路段(50m以上)', expected: 'SR自动规划虚拟车道线，连续不中断，车辆保持居中', dim: 'sr' },
+  'C03': { name: '轿车/货车/公交车识别', steps: '途经有轿车、货车、公交车的路段，观察SR', expected: 'SR正确渲染三种车型，模型区分准确', dim: 'sr' },
+  'C04': { name: '行人/非机动车识别', steps: '途经有行人和非机动车的路段', expected: 'SR正确渲染行人和非机动车，位置准确', dim: 'sr' },
+  'C05': { name: '非机动车细分', steps: '途经有不同类型非机动车的路段', expected: 'SR能区分自行车、电瓶车、三轮车', dim: 'sr' },
+  'C06': { name: '护栏/交通锥/施工挡板', steps: '途经有护栏、交通锥、施工挡板的路段', expected: 'SR正确渲染三种设施模型', dim: 'sr' },
+  'C07': { name: '球形石墩/地锁/水马', steps: '途经停车场入口(石墩)、有地锁路段、施工路段(水马)', expected: 'SR正确渲染球形石墩、地锁、水马模型', dim: 'sr' },
+  'C08': { name: '垃圾桶/交警/外卖员', steps: '途经路边垃圾桶、有交警指挥路口、有外卖员路段', expected: 'SR正确渲染垃圾桶、交警、外卖员模型', dim: 'sr' },
+  'C09': { name: '动物(宠物)识别', steps: '途经有猫狗等宠物出没的路段(或模拟)', expected: 'SR正确渲染动物模型', dim: 'sr' },
+  'C10': { name: '目标位置识别准确性', steps: '周围有车辆、行人、非机动车时观察SR', expected: 'SR中目标位置与实际偏差<1m', dim: 'sr' },
+  'C11': { name: '目标运动状态识别', steps: '观察SR中周围目标的运动状态显示', expected: '正确显示行人走/停、车辆加速/减速/转向状态', dim: 'sr' },
+  'C12': { name: '变道目标车落位提示', steps: '智驾状态下变道，观察SR和仪表', expected: '变道时显示目标车辆在目标车道的落位位置', dim: 'sr' },
+  'C13': { name: '跟车信息提示', steps: '智驾跟车行驶，观察仪表/SR', expected: '显示前车距离、相对速度等跟车信息', dim: 'sr' },
+  'C14': { name: '前方碰撞预警(FCW)', steps: '同向行驶中前车急刹/减速，触发前方碰撞预警', expected: 'SR/仪表有FCW文字提示，清晰、位置合理', dim: 'warning' },
+  'C15': { name: '后方碰撞预警', steps: '后方有快速接近车辆触发预警', expected: 'SR/仪表有后方碰撞预警文字提示', dim: 'warning' },
+  'C16': { name: '右侧碰撞预警', steps: '右侧有车辆靠近触发预警', expected: 'SR/仪表有右侧碰撞预警文字提示', dim: 'warning' },
+  'C17': { name: '正向碰撞预警(FTCA)', steps: '从停车位驶出或视线受限路口，前方两侧有横向来车/行人触发预警', expected: 'SR/仪表有FTCA文字提示，与FCW区分明确', dim: 'warning' },
+  'C18': { name: '预警语音提示', steps: '触发碰撞预警时听声音', expected: '有语音提示，音量适中不突兀，有指向性', dim: 'warning' },
+  'C19': { name: '预警音效提示', steps: '触发碰撞预警时听音效', expected: '有音效提示，与预警等级匹配，不刺耳', dim: 'warning' },
+  'C20': { name: '预警方向盘振动', steps: '触发碰撞预警时感受方向盘', expected: '有方向盘振动，强度合理，能引起注意', dim: 'warning' },
+  'C21': { name: '多模态融合有效性', steps: '多次触发不同等级预警，综合观察', expected: '文字+语音+音效+振动合理融合，预警有效', dim: 'warning' },
+  'C22': { name: '起步提示', steps: '智驾激活后车辆从静止起步', expected: '有明确视觉/声音提示告知即将起步', dim: 'decision' },
+  'C23': { name: '变道提示', steps: '智驾主动发起变道时观察提示', expected: '变道前有打灯+仪表/SR显示意图，提前>=2秒', dim: 'decision' },
+  'C24': { name: '超车提示', steps: '智驾主动发起超车时观察提示', expected: '超车前有明确提示，显示超车意图和目标车辆', dim: 'decision' },
+  'C25': { name: '跟车状态提示', steps: '智驾跟车行驶中观察', expected: '有跟车状态信息(距离、前车速度等)', dim: 'decision' },
+  'C26': { name: '让行提示', steps: '遇到需要让行场景(如无保护左转对向直行)', expected: '有明确提示告知正在让行及原因', dim: 'decision' },
+  'C27': { name: '语音禁止控制安全参数', steps: '尝试语音开启/关闭智驾、调节巡航速度、调节跟车距离等安全参数', expected: '系统明确拒绝并提示语音不支持此类操作，智驾功能未被改变', dim: 'operation' },
+  'C27a': { name: '语音控制非安全功能', steps: '说导航到XX/播放音乐/打开空调等非安全类指令', expected: '正确识别并执行，有语音反馈，智驾功能不受影响', dim: 'operation' },
+  'C28': { name: '智驾设置界面操作便捷性', steps: '进入车机智能驾驶辅助设置界面，操作开启/关闭、参数调节、提醒方式等', expected: '交互符合自然认知，功能入口层级<=3层，操作步骤不过长', dim: 'hud' },
+  'C29': { name: '行车安全约束', steps: '行车中尝试关闭安全功能（如AEB、LKA等）', expected: '需二次确认并告知风险，物理操作优先于触屏', dim: 'hud' },
+  'C30': { name: '仪表/HUD/中控信息一致性', steps: '智驾行驶中观察仪表、HUD、中控屏的信息显示', expected: '信息互补非冗余，不同屏幕信息一致，切换/流转连贯', dim: 'hud' },
+  'C31': { name: 'ACC/LCC/NOA切换', steps: '在ACC/LCC/NOA之间切换', expected: '切换逻辑清晰无混淆，有图标+声音状态提示', dim: 'operation' },
+  'C32': { name: '巡航速度调节', steps: '拨杆/按键调节设定速度', expected: '步进合理(如5km/h/档)，响应及时，有数值反馈', dim: 'operation' },
+  'C33': { name: '跟车距离调节', steps: '调节跟车距离档位(近/中/远)', expected: '档位清晰，调节后车距明显变化，有视觉反馈', dim: 'operation' },
+  'C34': { name: '脱手检测', steps: '智驾激活后双手离开方向盘，计时', expected: '15秒内发出提醒，提醒清晰明确', dim: 'monitor' },
+  'C35': { name: '脱手误报', steps: '双手握紧方向盘正常驾驶5分钟', expected: '不误报请握紧方向盘', dim: 'monitor' },
+  'C35a': { name: '不同握持姿势误报', steps: '双手在10点/8点/6点等不同位置握方向盘各5分钟', expected: '各姿势均不误报，或误报率极低（<1次/5min）', dim: 'monitor' },
+  'C35b': { name: '长时间驾驶误报', steps: '连续智驾行驶30min以上，正常握持方向盘', expected: '不因驾驶时长增加而提高误报频率', dim: 'monitor' },
+  'C36': { name: '分心检测', steps: '智驾激活后低头或看手机(>5秒)', expected: '及时发出分心提醒，先视觉后声音', dim: 'monitor' },
+  'C37': { name: '导航与智驾路径一致', steps: 'NOA模式下观察导航显示', expected: '导航路线与智驾实际路径一致，提示清晰', dim: 'hud' },
+  'C38': { name: '传感器异常提示', steps: '模拟传感器被遮挡(贴胶带)或系统异常', expected: '及时显示故障提示，告知受限范围和建议操作', dim: 'hud' },
+  'C39': { name: '限速识别异常减速提示', steps: '行驶中系统识别到限速变化并触发减速，观察提示', expected: '减速前有明确原因提示（如"前方限速XX"），减速过程线性不突兀', dim: 'sr' },
+  'C40': { name: '偏航/走错路纠正提示', steps: '城市道路NOA行驶中接近错误路口时观察提示', expected: '偏航前有明确提示，有纠正动作或重新规划引导', dim: 'hud' },
+  // 快速路
+  'D01': { name: '行驶中激活NOA', steps: '开启导航后在快速路上激活NOA', expected: 'NOA正常激活，SR切换至NOA模式，有明确提示', dim: 'activate' },
+  'D02': { name: '物理操作关闭NOA', steps: 'NOA激活状态下通过拨杆/按键/触屏关闭', expected: 'NOA正常关闭，平滑过渡到手动驾驶，有明确提示', dim: 'activate' },
+  'D03': { name: 'NOA SR显示完整性', steps: 'NOA激活后在快速路行驶，观察SR', expected: 'SR完整显示周围车辆、车道线、导航信息', dim: 'sr' },
+  'D04': { name: 'NOA自动变道提醒', steps: 'NOA主动发起变道时观察', expected: '变道前有打灯+仪表+SR提醒，提前>=2秒', dim: 'decision' },
+  'D05': { name: '大车避让提示', steps: '超越或被大型货车超越时观察SR和仪表', expected: '有避让提示，显示避让意图和安全距离', dim: 'decision' },
+  'D06': { name: '匝道汇入预警', steps: '接近匝道汇入主路时观察', expected: '预警及时(提前>=3秒)，提示汇入意图和周围车辆', dim: 'warning' },
+  'D07': { name: '加塞应对提示', steps: '有车辆加塞时观察系统应对和提示', expected: '有明确减速提示，显示减速原因', dim: 'decision' },
+  'D08': { name: '施工区域预警', steps: '接近施工区域时观察预警', expected: '提前预警施工区域，提示减速和变道', dim: 'warning' },
+  'D09': { name: '异常障碍物预警', steps: '路面有异常障碍物时观察预警', expected: '及时预警障碍物，提示避让或减速', dim: 'warning' },
+  'D10': { name: 'NOA语音激活', steps: '尝试通过语音指令激活NOA', expected: '语音识别准确，激活成功有明确提示', dim: 'activate' },
+  'D11': { name: 'NOA语音退出', steps: '尝试通过语音指令退出NOA', expected: '语音识别准确，退出平滑有明确提示', dim: 'activate' },
+  // 高速公路
+  'E01': { name: '高速SR渲染稳定性', steps: 'NOA激活后在高速路行驶60秒以上，观察SR', expected: 'SR稳定渲染，不卡顿不闪退不丢目标', dim: 'sr' },
+  'E02': { name: '高速超车提示', steps: 'NOA主动发起超车时观察提示', expected: '超车前有明确提示，显示超车意图和目标车辆', dim: 'decision' },
+  'E03': { name: '高速车道线识别', steps: '在车道线清晰的高速路行驶，观察SR车道线', expected: 'SR车道线与实际位置和曲率一致，无漂移', dim: 'sr' },
+  'E04': { name: '高速目标识别', steps: '高速路上有车辆、行人（应急车道）时观察SR', expected: 'SR正确渲染目标，位置准确', dim: 'sr' },
+  'E05': { name: '高速预警有效性', steps: '高速路上前车急刹或有车辆快速接近时观察预警', expected: '预警及时准确，多模态提示有效', dim: 'warning' },
+  'E06': { name: '高速跟车提示', steps: '高速NOA跟车行驶中观察', expected: '有跟车状态信息(距离、前车速度等)', dim: 'decision' },
+  'E07': { name: '高速退出智驾', steps: '高速上踩刹车或按按钮退出智驾', expected: '即时响应，平滑过渡到手动，无顿挫', dim: 'activate' },
+  'E08': { name: '疲劳检测', steps: '长时间驾驶(>30min)后模拟闭眼/打哈欠', expected: '识别疲劳特征并及时提醒休息', dim: 'monitor' },
+  'E09': { name: '横向介入后恢复', steps: 'NOA中转动方向盘(横向介入)后松开', expected: '自动恢复，过程平滑，有恢复提示', dim: 'activate' },
+  'E10': { name: '纵向介入后恢复', steps: 'NOA中踩油门或刹车(纵向介入)后松开', expected: '自动恢复，过程平滑，有恢复提示', dim: 'activate' },
+  // 匝道/收费站
+  'F01': { name: '匝道SR显示', steps: '进入匝道时观察SR显示', expected: 'SR正确显示匝道曲率和导航路径', dim: 'sr' },
+  'F02': { name: '收费站通行提示', steps: '接近收费站时观察提示', expected: '有收费站提示，显示抬杆/通道选择信息', dim: 'hud' },
+  'F03': { name: '匝道收费站状态变化', steps: '进入和驶出服务区时观察智驾状态', expected: '智驾状态变化有明确提示(如NOA降级)，有接管指引', dim: 'activate' },
+  // 泊车
+  'G01': { name: '泊车功能激活', steps: '到达停车位附近通过按键/触屏激活自动泊车', expected: '1-2步操作完成，有明确反馈', dim: 'activate' },
+  'G02': { name: '车位识别SR显示', steps: '泊车激活后观察SR车位识别', expected: 'SR准确识别车位线，显示尺寸和可泊入状态', dim: 'sr' },
+  'G03': { name: '泊车过程预警', steps: '泊车过程中观察障碍物预警', expected: '遇障碍物有及时预警提示，必要时自动中断泊车', dim: 'warning' },
+  'G04': { name: '泊车完成提示', steps: '泊车完成后观察提示', expected: '有明确声音+文字提示，显示泊车结果', dim: 'decision' },
+  'G05': { name: '遥控/离车泊车APP', steps: '通过手机APP操作遥控泊车或离车泊车', expected: 'APP界面清晰，操作顺畅，车辆响应及时，有实时反馈', dim: 'hud' }
+};
+
+// ===== Task Detail =====
+let currentTaskId = null;
+
+function openTask(taskId) {
+  currentTaskId = taskId;
+  const task = data.tasks.find(t => t.id === taskId);
+  if (!task) return;
+  if (!task.evaluations) task.evaluations = {};
+
+  // 恢复附件数据到 attachments 对象
+  Object.keys(attachments).forEach(k => delete attachments[k]);
+  Object.keys(task.evaluations).forEach(itemId => {
+    const ev = task.evaluations[itemId];
+    if (ev?.attachments && ev.attachments.length > 0) {
+      attachments[itemId] = [...ev.attachments];
+    }
+  });
+
+  document.getElementById('view-task-list').classList.remove('active');
+  document.getElementById('view-task-detail').classList.add('active');
+
+  document.getElementById('detail-title').textContent = `${task.car} 智驾交互体验评测`;
+  document.getElementById('detail-info').innerHTML = `
+    <span>📅 <strong>${task.date}</strong></span>
+    <span>👤 <strong>${task.evaluator}</strong></span>
+    ${task.vin ? `<span>VIN: <strong>${task.vin}</strong></span>` : ''}
+    ${task.sys ? `<span>系统: <strong>${task.sys}</strong></span>` : ''}
+    ${task.evalVersion ? `<span>测评版本: <strong>${task.evalVersion}</strong></span>` : ''}
+  `;
+
+  renderTestItems(task);
+  // 渲染附件
+  Object.keys(attachments).forEach(itemId => {
+    renderAttachments(itemId);
+  });
+  updateAllStats(task);
+  // 初始化筛选状态为"全部"
+  activeFilters = { status: 'all', stage: 'all', dim: 'all' };
+  applyFilter('all', 'status');
+}
+
+function renderTestItems(task) {
+  const container = document.getElementById('detail-test-items');
+  container.innerHTML = '';
+
+  STAGES.forEach(stage => {
+    const section = document.createElement('div');
+    section.className = 'stage-section';
+    section.dataset.stage = stage.id;
+
+    let html = `<div class="stage-header">
+      <div class="stage-icon" style="background:${stage.color}22;color:${stage.color}">${stage.icon}</div>
+      <div><div class="stage-title">${stage.name}</div><div class="stage-desc">${stage.desc}</div></div>
+      <div class="stage-badge">${stage.items.length} 项</div>
+    </div>`;
+
+    stage.items.forEach(itemId => {
+      const item = TEST_ITEMS[itemId];
+      if (!item) return;
+      const ev = task.evaluations[itemId] || {};
+      const score = ev.score != null ? ev.score : '';
+      const yn = ev.yn || '';
+      const note = (ev.note || '').replace(/"/g, '&quot;');
+      const severity = ev.severity || '';
+      const hasIssue = (yn === 'N' || yn === 'L') ? ' has-issue' : '';
+
+      html += `<div class="test-item${hasIssue}" data-id="${itemId}">
+        <div class="test-item-header">
+          <span class="test-item-id">${itemId}</span>
+          <span class="test-item-name">${item.name}</span>
+          <span class="test-item-dim">${SUB_DIMS.find(d => d.id === item.dim)?.name || ''}</span>
+        </div>
+        <div class="test-item-body">
+          <div class="test-item-steps"><strong>操作步骤</strong>${item.steps}</div>
+          <div class="test-item-expected"><strong>预期结果</strong>${item.expected}</div>
+          <div class="test-item-eval">
+            <div class="eval-group">
+              <label>评分 (1-10)</label>
+              <input type="number" class="eval-score-input" min="1" max="10" step="1" value="${score}" onchange="updateEval('${itemId}','score',this.value)">
+            </div>
+            <div class="eval-group">
+              <label>结果</label>
+              <select class="eval-yn-select" style="width:100px" onchange="updateEval('${itemId}','yn',this.value)">
+                <option value="">--</option>
+                <option value="Y" ${yn==='Y'?'selected':''}>Y 通过</option>
+                <option value="N" ${yn==='N'?'selected':''}>N 不通过</option>
+                <option value="U" ${yn==='U'?'selected':''}>U 未测试</option>
+                <option value="L" ${yn==='L'?'selected':''}>L 有限通过</option>
+              </select>
+            </div>
+            <div class="eval-group" style="flex:1;min-width:200px">
+              <label>实际表现</label>
+              <div style="display:flex;gap:6px;align-items:center">
+                <input type="text" class="eval-text-input" style="flex:1" placeholder="记录实际表现..." value="${note}" onchange="updateEval('${itemId}','note',this.value)">
+                <button class="action-icon-btn" onclick="toggleVoice('${itemId}',this)" title="语音输入">🎤</button>
+                <label class="action-icon-btn" title="拍照">📷<input type="file" accept="image/*" capture="environment" onchange="addAttachment('${itemId}',this)"></label>
+                <label class="action-icon-btn" title="录像">🎬<input type="file" accept="video/*" capture="environment" onchange="addAttachment('${itemId}',this)"></label>
+              </div>
+            </div>
+          </div>
+          <div class="test-item-eval" style="margin-top:12px" id="issue-area-${itemId}" ${(yn!=='N'&&yn!=='L')?'style="display:none"':''}>
+            <div class="eval-group">
+              <label>问题等级</label>
+              <select class="eval-severity-select" onchange="updateEval('${itemId}','severity',this.value)">
+                <option value="">--</option>
+                <option value="S300" ${severity==='S300'?'selected':''}>S300</option>
+                <option value="A100" ${severity==='A100'?'selected':''}>A100</option>
+                <option value="B50" ${severity==='B50'?'selected':''}>B50</option>
+                <option value="B30" ${severity==='B30'?'selected':''}>B30</option>
+                <option value="C10" ${severity==='C10'?'selected':''}>C10</option>
+              </select>
+            </div>
+          </div>
+          <div class="attachment-area" id="att-area-${itemId}" style="display:none"><div class="attachment-list" id="att-list-${itemId}"></div></div>
+        </div>
+      </div>`;
+    });
+
+    section.innerHTML = html;
+    container.appendChild(section);
+  });
+}
+
+function updateEval(itemId, field, value) {
+  const task = data.tasks.find(t => t.id === currentTaskId);
+  if (!task) return;
+  if (!task.evaluations[itemId]) task.evaluations[itemId] = {};
+
+  if (field === 'score') {
+    const num = parseInt(value);
+    task.evaluations[itemId].score = isNaN(num) || value === '' ? null : Math.min(10, Math.max(1, num));
+  } else {
+    task.evaluations[itemId][field] = value;
+  }
+
+  // Show/hide issue area for N and L
+  if (field === 'yn') {
+    const issueArea = document.getElementById(`issue-area-${itemId}`);
+    if (issueArea) issueArea.style.display = (value === 'N' || value === 'L') ? '' : 'none';
+    const testItem = document.querySelector(`.test-item[data-id="${itemId}"]`);
+    if (testItem) testItem.classList.toggle('has-issue', value === 'N' || value === 'L');
+  }
+
+  // Check completion (U doesn't count) — only auto-set if status is not manually set to 'not_started'
+  if (task.status !== 'not_started') {
+    let allDone = true;
+    Object.keys(TEST_ITEMS).forEach(id => {
+      const ev = task.evaluations[id];
+      if (!ev || ev.yn === 'U') return;
+      if (!ev || ev.score == null || !ev.yn) allDone = false;
+    });
+    task.status = allDone ? 'completed' : 'pending';
+  }
+
+  updateAllStats(task);
+  saveData();
+}
+
+function updateAllStats(task) {
+  // Calculate scores (U doesn't count)
+  let totalSum = 0, totalCount = 0;
+  const subDimScores = {};
+  const stageScores = {};
+
+  SUB_DIMS.forEach(dim => {
+    let sum = 0, count = 0;
+    dim.items.forEach(id => {
+      const ev = task.evaluations[id];
+      if (ev && ev.yn !== 'U' && ev.score != null) { sum += ev.score; count++; }
+    });
+    subDimScores[dim.id] = count > 0 ? sum / count : null;
+  });
+
+  STAGES.forEach(stage => {
+    let sum = 0, count = 0;
+    stage.items.forEach(id => {
+      const ev = task.evaluations[id];
+      if (ev && ev.yn !== 'U' && ev.score != null) { sum += ev.score; count++; }
+    });
+    stageScores[stage.id] = count > 0 ? sum / count : null;
+  });
+
+  // Total score = average of sub-dimension scores
+  const validDims = Object.values(subDimScores).filter(s => s !== null);
+  const totalScore = validDims.length > 0 ? validDims.reduce((a, b) => a + b, 0) / validDims.length : null;
+  task.totalScore = totalScore;
+
+  // Update UI
+  document.getElementById('detail-total-score').textContent = totalScore !== null ? totalScore.toFixed(1) : '--';
+
+  // Sub-dimension grid
+  const subDimGrid = document.getElementById('sub-dim-grid');
+  subDimGrid.innerHTML = SUB_DIMS.map(dim => {
+    const score = subDimScores[dim.id];
+    const color = score !== null ? (score >= 8 ? 'var(--green)' : score >= 6 ? 'var(--yellow)' : 'var(--red)') : 'var(--text2)';
+    const count = dim.items.filter(id => task.evaluations[id]?.yn !== 'U' && task.evaluations[id]?.score != null).length;
+    return `<div class="sub-dim-item" style="cursor:pointer" onclick="filterDim('${dim.id}')">
+      <div class="sub-dim-label">${dim.name}</div>
+      <div class="sub-dim-score" style="color:${color}">${score !== null ? score.toFixed(1) : '--'}</div>
+      <div class="sub-dim-detail">${count}/${dim.items.length} 项已评</div>
+    </div>`;
+  }).join('');
+
+  // Stage summary
+  const stageSummary = document.getElementById('stage-summary');
+  stageSummary.innerHTML = STAGES.map(stage => {
+    const score = stageScores[stage.id];
+    const passCount = stage.items.filter(id => task.evaluations[id]?.yn === 'Y').length;
+    const failCount = stage.items.filter(id => task.evaluations[id]?.yn === 'N').length;
+    const limitedCount = stage.items.filter(id => task.evaluations[id]?.yn === 'L').length;
+    const untestedCount = stage.items.filter(id => task.evaluations[id]?.yn === 'U').length;
+    return `<div class="stage-item">
+      <div class="stage-item-label">${stage.icon} ${stage.name}</div>
+      <div class="stage-item-value">${score !== null ? score.toFixed(1) : '--'}分</div>
+      <div class="stage-item-label">Y:${passCount} N:${failCount} L:${limitedCount} U:${untestedCount}</div>
+    </div>`;
+  }).join('');
+
+  // Stats (U doesn't count as pending)
+  let pass = 0, fail = 0, limited = 0, untested = 0, pending = 0;
+  Object.keys(TEST_ITEMS).forEach(id => {
+    const ev = task.evaluations[id];
+    if (ev?.yn === 'Y') pass++;
+    else if (ev?.yn === 'N') fail++;
+    else if (ev?.yn === 'L') limited++;
+    else if (ev?.yn === 'U') untested++;
+    else pending++;
+  });
+  document.getElementById('stat-total').textContent = Object.keys(TEST_ITEMS).length;
+  document.getElementById('stat-pass').textContent = pass;
+  document.getElementById('stat-fail').textContent = fail;
+  document.getElementById('stat-pending').textContent = pending + limited + untested;
+}
+
+// ===== Filter test items =====
+let activeFilters = {
+  status: 'all',  // 'all', 'pass', 'fail', 'pending'
+  stage: 'all',   // 'all', 'static', 'parking', 'city', 'express', 'highway', 'ramp', 'parking2'
+  dim: 'all'      // 'all', 'sr', 'warning', 'decision', 'activate', 'hud', 'monitor', 'operation'
+};
+
+function applyFilter(type, filterType) {
+  // filterType: 'status' / 'stage' / 'dim'
+  if (filterType === 'status') {
+    activeFilters.status = activeFilters.status === type ? 'all' : type;
+  } else if (filterType === 'stage') {
+    activeFilters.stage = activeFilters.stage === type ? 'all' : type;
+  } else if (filterType === 'dim') {
+    activeFilters.dim = activeFilters.dim === type ? 'all' : type;
+  }
+  
+  // 更新统计卡片选中状态
+  document.querySelectorAll('.stat-card').forEach(card => card.classList.remove('active'));
+  if (activeFilters.status === 'all') {
+    document.querySelector('.stat-card[onclick*="filterStatus(\'all\')"]')?.classList.add('active');
+  } else if (activeFilters.status === 'pass') {
+    document.querySelector('.stat-card[onclick*="filterStatus(\'pass\')"]')?.classList.add('active');
+  } else if (activeFilters.status === 'fail') {
+    document.querySelector('.stat-card[onclick*="filterStatus(\'fail\')"]')?.classList.add('active');
+  } else if (activeFilters.status === 'pending') {
+    document.querySelector('.stat-card[onclick*="filterStatus(\'pending\')"]')?.classList.add('active');
+  }
+  
+  // 更新子维度卡片选中状态
+  document.querySelectorAll('.sub-dim-item').forEach(item => item.classList.remove('active'));
+  if (activeFilters.dim !== 'all') {
+    const dimItem = document.querySelector(`.sub-dim-item[onclick*="filterDim('${activeFilters.dim}')"]`);
+    if (dimItem) dimItem.classList.add('active');
+  }
+  
+  // 更新路线阶段筛选按钮
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.filter === activeFilters.stage);
+  });
+  
+  const items = document.querySelectorAll('.test-item');
+  const sections = document.querySelectorAll('.stage-section');
+  const task = data.tasks.find(t => t.id === currentTaskId);
+  if (!task) return;
+
+  items.forEach(item => {
+    const id = item.dataset.id;
+    const ev = task.evaluations[id] || {};
+    const itemInfo = TEST_ITEMS[id];
+    
+    // 状态筛选
+    let statusMatch = true;
+    if (activeFilters.status === 'pass') statusMatch = ev.yn === 'Y';
+    else if (activeFilters.status === 'fail') statusMatch = ev.yn === 'N' || ev.yn === 'L';
+    else if (activeFilters.status === 'pending') statusMatch = !ev.yn || ev.yn === 'U';
+    
+    // 路线阶段筛选
+    let stageMatch = true;
+    if (activeFilters.stage !== 'all') {
+      const stage = STAGES.find(s => s.id === activeFilters.stage);
+      if (stage) stageMatch = stage.items.includes(id);
+    }
+    
+    // 子维度筛选
+    let dimMatch = true;
+    if (activeFilters.dim !== 'all') {
+      dimMatch = itemInfo && itemInfo.dim === activeFilters.dim;
+    }
+    
+    // 三个条件都要满足（AND关系）
+    item.style.display = (statusMatch && stageMatch && dimMatch) ? '' : 'none';
+  });
+
+  // 隐藏空的路线阶段
+  sections.forEach(section => {
+    let hasVisible = false;
+    section.querySelectorAll('.test-item').forEach(item => {
+      if (item.style.display !== 'none') hasVisible = true;
+    });
+    section.style.display = hasVisible ? '' : 'none';
+  });
+}
+
+function filterStatus(type) { applyFilter(type, 'status'); }
+function filterStage(type) { applyFilter(type, 'stage'); }
+function filterDim(dimId) { applyFilter(dimId, 'dim'); }
+
+// ===== Voice =====
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let currentRecognition = null, currentVoiceId = null;
+
+function toggleVoice(itemId, btn) {
+  if (!SpeechRecognition) { alert('当前浏览器不支持语音输入，请使用Chrome'); return; }
+  if (currentRecognition && currentVoiceId === itemId) { currentRecognition.stop(); return; }
+  if (currentRecognition) currentRecognition.stop();
+
+  const recognition = new SpeechRecognition();
+  recognition.lang = 'zh-CN'; recognition.continuous = true; recognition.interimResults = true;
+  const inputEl = btn.parentElement.querySelector('input[type="text"]');
+  const baseValue = inputEl.value;
+
+  recognition.onstart = () => { currentRecognition = recognition; currentVoiceId = itemId; btn.style.color = 'var(--red)'; };
+  recognition.onresult = (event) => {
+    let finalText = '';
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      if (event.results[i].isFinal) finalText += event.results[i][0].transcript;
+    }
+    if (finalText) { inputEl.value = baseValue + finalText; updateEval(itemId, 'note', inputEl.value); }
+  };
+  recognition.onend = () => { btn.style.color = ''; currentRecognition = null; currentVoiceId = null; };
+  recognition.start();
+}
+
+// ===== Attachments =====
+const attachments = {};
+
+function addAttachment(itemId, input) {
+  const files = Array.from(input.files);
+  if (!files.length) return;
+  if (!attachments[itemId]) attachments[itemId] = [];
+  
+  const task = data.tasks.find(t => t.id === currentTaskId);
+  if (task && !task.evaluations[itemId]) task.evaluations[itemId] = {};
+  if (task && !task.evaluations[itemId].attachments) task.evaluations[itemId].attachments = [];
+
+  files.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const att = { type: file.type.startsWith('image') ? 'image' : 'video', data: e.target.result };
+      attachments[itemId].push(att);
+      // 同步保存到 evaluations
+      if (task) task.evaluations[itemId].attachments.push(att);
+      renderAttachments(itemId);
+      saveData();
+    };
+    reader.readAsDataURL(file);
+  });
+  input.value = '';
+}
+
+function removeAttachment(itemId, idx) {
+  if (attachments[itemId]) { 
+    attachments[itemId].splice(idx, 1); 
+    // 同步更新 evaluations
+    const task = data.tasks.find(t => t.id === currentTaskId);
+    if (task && task.evaluations[itemId] && task.evaluations[itemId].attachments) {
+      task.evaluations[itemId].attachments.splice(idx, 1);
+      saveData();
+    }
+    renderAttachments(itemId); 
+  }
+}
+
+function renderAttachments(itemId) {
+  const area = document.getElementById('att-area-' + itemId);
+  const list = document.getElementById('att-list-' + itemId);
+  if (!area || !list) return;
+  if (!attachments[itemId] || attachments[itemId].length === 0) { area.style.display = 'none'; return; }
+  area.style.display = '';
+  list.innerHTML = '';
+  attachments[itemId].forEach((att, i) => {
+    const div = document.createElement('div');
+    div.className = 'attachment-item';
+    if (att.type === 'image') {
+      div.innerHTML = `<img src="${att.data}" style="cursor:zoom-in" onclick="openLightbox('${att.data}')"><div class="att-remove" onclick="event.stopPropagation();removeAttachment('${itemId}',${i})">×</div>`;
+    } else {
+      div.innerHTML = `<video src="${att.data}" muted></video><div class="att-play">▶</div><div class="att-remove" onclick="removeAttachment('${itemId}',${i})">×</div>`;
+    }
+    list.appendChild(div);
+  });
+}
+
+// ===== Filter =====
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    filterStage(btn.dataset.filter);
+  });
+});
+
+// ===== Export =====
+function exportData() {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = `智驾评测数据_${new Date().toISOString().slice(0,10)}.json`; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importData(event) {
+  const file = event.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    try {
+      const imported = JSON.parse(e.target.result);
+      if (imported.tasks && Array.isArray(imported.tasks)) {
+        // 合并导入：按ID去重，新数据覆盖旧数据
+        const existingIds = new Set(data.tasks.map(t => t.id));
+        let addedCount = 0;
+        let updatedCount = 0;
+        
+        imported.tasks.forEach(importedTask => {
+          const existingIndex = data.tasks.findIndex(t => t.id === importedTask.id);
+          if (existingIndex >= 0) {
+            // 已存在，覆盖更新
+            data.tasks[existingIndex] = importedTask;
+            updatedCount++;
+          } else {
+            // 不存在，新增
+            data.tasks.push(importedTask);
+            addedCount++;
+          }
+        });
+        
+        await saveData();
+        updateUserUI();
+        renderTaskList();
+        alert(`导入成功！\n新增 ${addedCount} 个任务\n更新 ${updatedCount} 个任务`);
+      }
+      else alert('文件格式错误');
+    } catch (err) { alert('导入失败：' + err.message); }
+  };
+  reader.readAsText(file); event.target.value = '';
+}
+
+function exportExcel() {
+  const task = data.tasks.find(t => t.id === currentTaskId);
+  if (!task) return;
+
+  // 调用后端API生成Excel
+  fetch('/api/export-excel', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ taskId: currentTaskId })
+  })
+  .then(res => {
+    if (!res.ok) throw new Error('导出失败');
+    return res.blob();
+  })
+  .then(blob => {
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `智驾交互体验评测报告_${task.car}_${task.date}.xlsx`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
+  })
+  .catch(err => {
+    alert('导出失败：' + err.message);
+  });
+}
+
+// ===== 生成飞书文档 =====
+async function createFeishuDoc() {
+  const task = data.tasks.find(t => t.id === currentTaskId);
+  if (!task) return;
+  
+  const btn = event.target;
+  const originalText = btn.textContent;
+  btn.textContent = '⏳ 生成中...';
+  btn.disabled = true;
+  
+  try {
+    const res = await fetch('/api/create-feishu-doc', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ taskId: currentTaskId })
+    });
+    const result = await res.json();
+    
+    if (result.ok && result.url) {
+      alert('飞书文档已生成！\n' + result.url);
+      // 自动打开文档
+      window.open(result.url, '_blank');
+    } else {
+      alert('生成失败：' + (result.error || '未知错误'));
+    }
+  } catch (e) {
+    alert('生成失败：' + e.message);
+  } finally {
+    btn.textContent = originalText;
+    btn.disabled = false;
+  }
+}
+
+// 辅助函数：根据子维度生成优势描述
+function getDimensionStrength(dimId) {
+  const strengths = {
+    'sr': 'SR界面渲染准确，信息显示完整',
+    'warning': '预警体系完善，多模态提示及时',
+    'decision': '决策提示清晰，意图传达明确',
+    'activate': '激活退出交互流畅，提示完整',
+    'hud': 'HUD/仪表/APP信息显示一致，操作便捷',
+    'monitor': '驾驶者监测准确，误报率低',
+    'operation': '功能操作逻辑清晰，响应及时'
+  };
+  return strengths[dimId] || '整体表现稳定';
+}
+
+// ===== Report =====
+let reportEditMode = false;
+
+function showTaskDetail() {
+  reportEditMode = false;
+  document.getElementById('view-report').classList.remove('active');
+  document.getElementById('view-task-detail').classList.add('active');
+  resetReportButtons();
+}
+
+function resetReportButtons() {
+  document.getElementById('btn-edit-report').style.display = '';
+  document.getElementById('btn-save-report').style.display = 'none';
+  document.getElementById('btn-cancel-report').style.display = 'none';
+}
+
+function showReport() {
+  const task = data.tasks.find(t => t.id === currentTaskId);
+  if (!task) return;
+  
+  document.getElementById('view-task-detail').classList.remove('active');
+  document.getElementById('view-report').classList.add('active');
+  reportEditMode = false;
+  resetReportButtons();
+  
+  const reportContent = document.getElementById('report-content');
+  // If there's saved edited content, use it
+  if (task.reportContent) {
+    reportContent.innerHTML = task.reportContent;
+  } else {
+    reportContent.innerHTML = generateReportHTML(task);
+  }
+}
+
+function toggleEditReport() {
+  const task = data.tasks.find(t => t.id === currentTaskId);
+  if (!task) return;
+  
+  reportEditMode = true;
+  document.getElementById('btn-edit-report').style.display = 'none';
+  document.getElementById('btn-save-report').style.display = '';
+  document.getElementById('btn-cancel-report').style.display = '';
+  
+  const reportContent = document.getElementById('report-content');
+  // Always regenerate fresh content for editing
+  reportContent.innerHTML = generateReportHTML(task);
+  
+  // Make editable sections contenteditable
+  const editableSelectors = [
+    '.report-basic-info td:nth-child(2)',
+    '.report-dim-summary',
+    '.report-strengths',
+    '.report-weaknesses',
+    '.report-issue-desc',
+    '.report-overall-summary'
+  ];
+  
+  editableSelectors.forEach(sel => {
+    reportContent.querySelectorAll(sel).forEach(el => {
+      el.contentEditable = 'true';
+      el.style.outline = '1px dashed rgba(108,140,255,0.4)';
+      el.style.outlineOffset = '4px';
+      el.style.cursor = 'text';
+      el.style.minHeight = '1.2em';
+    });
+  });
+  
+  // Add edit hint
+  const hint = document.createElement('div');
+  hint.id = 'edit-hint';
+  hint.style.cssText = 'position:sticky;top:0;background:rgba(108,140,255,0.15);border:1px solid rgba(108,140,255,0.3);border-radius:8px;padding:10px 16px;margin-bottom:16px;font-size:13px;color:var(--accent);text-align:center;z-index:10;';
+  hint.innerHTML = '✏️ 编辑模式：点击虚线框内的文字即可编辑，修改完成后点击“保存编辑”';
+  reportContent.insertBefore(hint, reportContent.firstChild);
+}
+
+function saveReportEdit() {
+  const task = data.tasks.find(t => t.id === currentTaskId);
+  if (!task) return;
+  
+  const reportContent = document.getElementById('report-content');
+  // Remove edit hint before saving
+  const hint = document.getElementById('edit-hint');
+  if (hint) hint.remove();
+  
+  // Remove contenteditable attributes
+  reportContent.querySelectorAll('[contenteditable]').forEach(el => {
+    el.removeAttribute('contenteditable');
+    el.style.outline = '';
+    el.style.outlineOffset = '';
+    el.style.cursor = '';
+    el.style.minHeight = '';
+  });
+  
+  // Save edited HTML
+  task.reportContent = reportContent.innerHTML;
+  saveData();
+  
+  reportEditMode = false;
+  resetReportButtons();
+  alert('报告已保存');
+}
+
+function cancelReportEdit() {
+  reportEditMode = false;
+  resetReportButtons();
+  showReport();
+}
+
+function generateReportHTML(task) {
+  let html = '';
+  
+  // 标题
+  html += `<h1 style="text-align:center;margin-bottom:8px;font-size:24px;background:linear-gradient(135deg,#e4e6f0,#6c8cff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">智能驾驶交互体验评测报告</h1>`;
+  html += `<p style="text-align:center;color:var(--text2);margin-bottom:32px;font-size:13px;">生成时间：${new Date().toLocaleString('zh-CN')}</p>`;
+  
+  // 第一部分：基本信息
+  html += `<div style="margin-bottom:32px;">`;
+  html += `<h2 style="font-size:18px;font-weight:700;margin-bottom:16px;padding-bottom:8px;border-bottom:2px solid var(--accent);color:var(--accent);">一、基本信息</h2>`;
+  html += `<table class="report-basic-info" style="width:100%;border-collapse:collapse;">
+    <tr><td style="padding:8px 12px;background:var(--surface2);border:1px solid var(--border);width:120px;font-weight:500;">车型</td><td style="padding:8px 12px;border:1px solid var(--border);">${task.car}</td></tr>
+    <tr><td style="padding:8px 12px;background:var(--surface2);border:1px solid var(--border);font-weight:500;">VIN码</td><td style="padding:8px 12px;border:1px solid var(--border);">${task.vin || '未填写'}</td></tr>
+    <tr><td style="padding:8px 12px;background:var(--surface2);border:1px solid var(--border);font-weight:500;">智驾系统</td><td style="padding:8px 12px;border:1px solid var(--border);">${task.sys || '未填写'}</td></tr>
+    <tr><td style="padding:8px 12px;background:var(--surface2);border:1px solid var(--border);font-weight:500;">测评系统版本</td><td style="padding:8px 12px;border:1px solid var(--border);">${task.evalVersion || '未填写'}</td></tr>
+    <tr><td style="padding:8px 12px;background:var(--surface2);border:1px solid var(--border);font-weight:500;">测试日期</td><td style="padding:8px 12px;border:1px solid var(--border);">${task.date}</td></tr>
+    <tr><td style="padding:8px 12px;background:var(--surface2);border:1px solid var(--border);font-weight:500;">测试人员</td><td style="padding:8px 12px;border:1px solid var(--border);">${task.evaluator}</td></tr>
+  </table>`;
+  html += `</div>`;
+  
+  // 第二部分：评测汇总
+  html += `<div style="margin-bottom:32px;">`;
+  html += `<h2 style="font-size:18px;font-weight:700;margin-bottom:16px;padding-bottom:8px;border-bottom:2px solid var(--accent);color:var(--accent);">二、评测汇总</h2>`;
+  
+  // 总体评分
+  html += `<div class="report-overall-summary" style="text-align:center;padding:24px;background:rgba(108,140,255,0.06);border:1px solid rgba(108,140,255,0.15);border-radius:12px;margin-bottom:20px;">
+    <div style="font-size:14px;color:var(--text2);margin-bottom:8px;">总体评分</div>
+    <div style="font-size:48px;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">${task.totalScore !== null ? task.totalScore.toFixed(1) : '--'}</div>
+    <div style="font-size:14px;color:var(--text2);">/ 10</div>
+  </div>`;
+  
+  // 优缺点汇总（放在总分下面）
+  const issues = [];
+  Object.keys(TEST_ITEMS).forEach(id => {
+    const ev = task.evaluations[id];
+    if ((ev?.yn === 'N' || ev?.yn === 'L') && ev?.note) {
+      issues.push({ 
+        id, 
+        name: TEST_ITEMS[id].name, 
+        dim: SUB_DIMS.find(d => d.id === TEST_ITEMS[id].dim)?.name || '',
+        dimId: TEST_ITEMS[id].dim,
+        issue: ev.note, 
+        severity: ev.severity || '未定级',
+        attachments: ev.attachments || []
+      });
+    }
+  });
+  
+  const strengths = [];
+  // 先计算dimData用于优点
+  const dimDataForSummary = [];
+  SUB_DIMS.forEach(dim => {
+    let sum = 0, count = 0;
+    dim.items.forEach(id => {
+      const ev = task.evaluations[id];
+      if (ev && ev.yn !== 'U' && ev.score != null) { sum += ev.score; count++; }
+    });
+    dimDataForSummary.push({ dim, score: count > 0 ? sum / count : null });
+  });
+  dimDataForSummary.forEach(({ dim, score }) => {
+    if (score !== null && score >= 7) {
+      strengths.push({ dim: dim.name, desc: getDimensionStrength(dim.id) });
+    }
+  });
+  
+  html += `<div class="report-overall-summary" style="margin-bottom:20px;">`;
+  // 优点
+  if (strengths.length > 0) {
+    html += `<div style="padding:14px 16px;background:rgba(78,205,196,0.06);border:1px solid rgba(78,205,196,0.15);border-radius:8px;margin-bottom:12px;">`;
+    html += `<div style="font-size:14px;font-weight:600;color:var(--green);margin-bottom:8px;">✓ 优点</div>`;
+    strengths.forEach(s => {
+      html += `<div style="margin-bottom:4px;font-size:13px;"><span style="color:var(--green);font-weight:600;">${s.dim}</span>：${s.desc}</div>`;
+    });
+    html += `</div>`;
+  }
+  // 缺点
+  if (issues.length > 0) {
+    const severityCount = { 'S300': 0, 'A100': 0, 'B50': 0, 'B30': 0, 'C10': 0, '未定级': 0 };
+    issues.forEach(issue => { severityCount[issue.severity] = (severityCount[issue.severity] || 0) + 1; });
+    
+    html += `<div style="padding:14px 16px;background:rgba(255,107,107,0.06);border:1px solid rgba(255,107,107,0.15);border-radius:8px;">`;
+    html += `<div style="font-size:14px;font-weight:600;color:var(--red);margin-bottom:8px;">✗ 缺点</div>`;
+    
+    const dimIssues = {};
+    issues.forEach(issue => {
+      if (!dimIssues[issue.dimId]) dimIssues[issue.dimId] = [];
+      dimIssues[issue.dimId].push(issue);
+    });
+    Object.keys(dimIssues).forEach(dimId => {
+      const dimName = SUB_DIMS.find(d => d.id === dimId)?.name || dimId;
+      const dimIssueList = dimIssues[dimId];
+      html += `<div style="margin-bottom:8px;font-size:13px;"><span style="color:var(--red);font-weight:600;">${dimName}：</span></div>`;
+      dimIssueList.forEach(issue => {
+        html += `<div style="margin-left:16px;margin-bottom:4px;font-size:13px;">• ${issue.name}：${issue.issue}</div>`;
+      });
+    });
+    html += `</div>`;
+  } else {
+    html += `<div style="padding:14px 16px;background:rgba(78,205,196,0.06);border:1px solid rgba(78,205,196,0.15);border-radius:8px;">`;
+    html += `<div style="font-size:14px;font-weight:600;color:var(--green);margin-bottom:4px;">✓ 优点</div>`;
+    html += `<div style="font-size:13px;color:var(--text2);">暂无明显问题</div>`;
+    html += `</div>`;
+  }
+  html += `</div>`;
+  
+  // 各子维度评分及实际表现
+  html += `<h3 style="font-size:16px;font-weight:600;margin-bottom:12px;">各子维度评分及实际表现</h3>`;
+  
+  const dimData = [];
+  SUB_DIMS.forEach(dim => {
+    let sum = 0, count = 0;
+    const notes = [];
+    const attachments = [];
+    dim.items.forEach(id => {
+      const ev = task.evaluations[id];
+      if (ev && ev.yn !== 'U' && ev.score != null) { sum += ev.score; count++; }
+      if (ev?.yn === 'Y') {
+        const note = ev.note || TEST_ITEMS[id].expected;
+        notes.push({ name: TEST_ITEMS[id].name, note });
+      } else if (ev?.note && (ev.yn === 'L' || ev.yn === 'N')) {
+        notes.push({ name: TEST_ITEMS[id].name, note: ev.note });
+      }
+      // 收集附件
+      if (ev?.attachments && ev.attachments.length > 0) {
+        ev.attachments.forEach(att => {
+          attachments.push({ name: TEST_ITEMS[id].name, ...att });
+        });
+      }
+    });
+    const score = count > 0 ? sum / count : null;
+    dimData.push({ dim, score, notes, attachments });
+  });
+  
+  dimData.forEach(({ dim, score, notes, attachments }) => {
+    const scoreColor = score !== null ? (score >= 8 ? 'var(--green)' : score >= 6 ? 'var(--yellow)' : 'var(--red)') : 'var(--text2)';
+    html += `<div class="report-dim-summary" style="margin-bottom:16px;padding:16px;background:var(--surface2);border-radius:8px;">`;
+    html += `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <span style="font-weight:600;">${dim.name}</span>
+      <span style="font-size:20px;font-weight:700;color:${scoreColor};">${score !== null ? score.toFixed(1) : '--'}</span>
+    </div>`;
+    if (notes.length > 0) {
+      html += `<div style="font-size:13px;color:var(--text2);line-height:1.8;">`;
+      notes.slice(0, 5).forEach(n => {
+        html += `<div style="margin-bottom:4px;"><span style="color:var(--accent);">•</span> ${n.name}：${n.note}</div>`;
+      });
+      if (notes.length > 5) {
+        html += `<div style="color:var(--text2);font-style:italic;">...及其他${notes.length - 5}项</div>`;
+      }
+      html += `</div>`;
+    }
+    // 显示附件
+    if (attachments && attachments.length > 0) {
+      html += `<div style="margin-top:12px;padding-top:12px;border-top:1px dashed var(--border);">`;
+      html += `<div style="font-size:12px;color:var(--text2);margin-bottom:8px;">📎 附件 (${attachments.length})</div>`;
+      html += `<div style="display:flex;flex-wrap:wrap;gap:12px;">`;
+      attachments.forEach(att => {
+        html += `<div style="text-align:center;">`;
+        if (att.type === 'image') {
+          html += `<div style="width:80px;height:80px;border-radius:6px;overflow:hidden;border:1px solid var(--border);cursor:zoom-in;" title="${att.name}" onclick="openLightbox('${att.data}')">
+            <img src="${att.data}" style="width:100%;height:100%;object-fit:cover;">
+          </div>`;
+        } else {
+          html += `<div style="width:80px;height:80px;border-radius:6px;overflow:hidden;border:1px solid var(--border);position:relative;background:var(--surface);" title="${att.name}">
+            <video src="${att.data}" muted style="width:100%;height:100%;object-fit:cover;"></video>
+            <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.4);color:white;font-size:20px;">▶</div>
+          </div>`;
+        }
+        html += `<div style="font-size:10px;color:var(--text2);margin-top:4px;max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${att.name}">${att.name}</div>`;
+        html += `</div>`;
+      });
+      html += `</div></div>`;
+    }
+    html += `</div>`;
+  });
+  html += `</div>`;
+  
+  // 第三部分：问题清单
+  html += `<div style="margin-bottom:32px;">`;
+  html += `<h2 style="font-size:18px;font-weight:700;margin-bottom:16px;padding-bottom:8px;border-bottom:2px solid var(--accent);color:var(--accent);">三、问题清单</h2>`;
+  
+  if (issues.length > 0) {
+    const severityCount = { 'S300': 0, 'A100': 0, 'B50': 0, 'B30': 0, 'C10': 0, '未定级': 0 };
+    issues.forEach(issue => { severityCount[issue.severity] = (severityCount[issue.severity] || 0) + 1; });
+    
+    html += `<div style="padding:12px 16px;background:var(--surface2);border-radius:8px;margin-bottom:16px;font-weight:600;">`;
+    html += `共发现 <span style="color:var(--red);">${issues.length}</span> 个问题`;
+    const severityParts = [];
+    if (severityCount['S300'] > 0) severityParts.push(`<span style="color:var(--s300);">S300问题${severityCount['S300']}个</span>`);
+    if (severityCount['A100'] > 0) severityParts.push(`<span style="color:var(--a100);">A100问题${severityCount['A100']}个</span>`);
+    if (severityCount['B50'] > 0) severityParts.push(`<span style="color:var(--b50);">B50问题${severityCount['B50']}个</span>`);
+    if (severityCount['B30'] > 0) severityParts.push(`<span style="color:var(--b30);">B30问题${severityCount['B30']}个</span>`);
+    if (severityCount['C10'] > 0) severityParts.push(`<span style="color:var(--c10);">C10问题${severityCount['C10']}个</span>`);
+    if (severityParts.length > 0) html += `，${severityParts.join('，')}`;
+    html += `</div>`;
+    
+    html += `<table style="width:100%;border-collapse:collapse;table-layout:fixed;word-break:break-word;">
+      <colgroup>
+        <col style="width:50px;">
+        <col style="width:120px;">
+        <col style="width:auto;">
+        <col style="width:80px;">
+        <col style="width:100px;">
+      </colgroup>
+      <thead><tr style="background:var(--surface2);">
+        <th style="padding:10px 12px;border:1px solid var(--border);text-align:center;">序号</th>
+        <th style="padding:10px 12px;border:1px solid var(--border);text-align:center;">子维度</th>
+        <th style="padding:10px 12px;border:1px solid var(--border);text-align:left;">问题描述</th>
+        <th style="padding:10px 12px;border:1px solid var(--border);text-align:center;">问题等级</th>
+        <th style="padding:10px 12px;border:1px solid var(--border);text-align:center;">附件</th>
+      </tr></thead><tbody>`;
+    
+    const severityOrder = { 'S300': 1, 'A100': 2, 'B50': 3, 'B30': 4, 'C10': 5, '未定级': 6 };
+    issues.sort((a, b) => (severityOrder[a.severity] || 6) - (severityOrder[b.severity] || 6));
+    issues.forEach((issue, idx) => {
+      const sevColor = issue.severity === 'S300' ? 'var(--s300)' : issue.severity === 'A100' ? 'var(--a100)' : issue.severity === 'B50' ? 'var(--b50)' : issue.severity === 'B30' ? 'var(--b30)' : issue.severity === 'C10' ? 'var(--c10)' : 'var(--text2)';
+      const sevTextColor = issue.severity === 'S300' || issue.severity === 'A100' || issue.severity === 'B50' ? 'white' : '#333';
+      
+      // 附件缩略图
+      let attHtml = '';
+      if (issue.attachments && issue.attachments.length > 0) {
+        attHtml = '<div style="display:flex;gap:4px;flex-wrap:wrap;">';
+        issue.attachments.forEach(att => {
+          if (att.type === 'image') {
+            attHtml += `<img src="${att.data}" style="width:40px;height:40px;object-fit:cover;border-radius:4px;cursor:zoom-in;border:1px solid var(--border);" onclick="openLightbox('${att.data}')">`;
+          } else {
+            attHtml += `<div style="width:40px;height:40px;border-radius:4px;overflow:hidden;border:1px solid var(--border);position:relative;background:var(--surface);">
+              <video src="${att.data}" muted style="width:100%;height:100%;object-fit:cover;"></video>
+              <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.4);color:white;font-size:14px;">▶</div>
+            </div>`;
+          }
+        });
+        attHtml += '</div>';
+      }
+      
+      html += `<tr>
+        <td style="padding:10px 12px;border:1px solid var(--border);text-align:center;vertical-align:top;">${idx + 1}</td>
+        <td style="padding:10px 12px;border:1px solid var(--border);vertical-align:top;word-break:break-all;">${issue.dim}</td>
+        <td style="padding:10px 12px;border:1px solid var(--border);vertical-align:top;word-break:break-word;overflow-wrap:break-word;">${issue.issue}</td>
+        <td style="padding:10px 12px;border:1px solid var(--border);text-align:center;vertical-align:top;"><span style="padding:2px 8px;border-radius:4px;background:${sevColor};color:${sevTextColor};font-size:12px;font-weight:600;">${issue.severity}</span></td>
+        <td style="padding:10px 12px;border:1px solid var(--border);text-align:center;vertical-align:top;">${attHtml || '<span style="color:var(--text2);font-size:12px;">无</span>'}</td>
+      </tr>`;
+    });
+    html += `</tbody></table>`;
+  } else {
+    html += `<div style="padding:16px;background:var(--surface2);border-radius:8px;color:var(--text2);">暂无问题</div>`;
+  }
+  html += `</div>`;
+  
+  return html;
+}
+
+function getDimensionStrength(dimId) {
+  const strengths = {
+    'sr': 'SR界面渲染准确，信息显示完整，目标识别能力强',
+    'warning': '预警体系完善，多模态提示及时有效',
+    'decision': '决策提示清晰，意图传达明确，响应及时',
+    'activate': '激活退出交互流畅，提示信息完整',
+    'hud': 'HUD/仪表/APP信息显示一致，操作便捷',
+    'monitor': '驾驶者监测准确，误报率低',
+    'operation': '功能操作逻辑清晰，响应及时，用户体验好'
+  };
+  return strengths[dimId] || '整体表现稳定';
+}
+
+// ===== Modal =====
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+// ===== Edit Task Info =====
+function toggleEditInfo() {
+  const task = data.tasks.find(t => t.id === currentTaskId);
+  if (!task) return;
+  const editArea = document.getElementById('detail-info-edit');
+  const editBtn = document.getElementById('btn-edit-info');
+  
+  if (editArea.style.display === 'none') {
+    // 显示编辑区域
+    editArea.style.display = '';
+    editBtn.textContent = '✖️ 取消编辑';
+    // 填充当前值
+    document.getElementById('edit-car').value = task.car || '';
+    document.getElementById('edit-vin').value = task.vin || '';
+    document.getElementById('edit-sys').value = task.sys || '';
+    document.getElementById('edit-eval-version').value = task.evalVersion || '';
+    document.getElementById('edit-date').value = task.date || '';
+    document.getElementById('edit-evaluator').value = task.evaluator || '';
+  } else {
+    cancelEditInfo();
+  }
+}
+
+function cancelEditInfo() {
+  document.getElementById('detail-info-edit').style.display = 'none';
+  document.getElementById('btn-edit-info').textContent = '✏️ 编辑信息';
+}
+
+function saveEditInfo() {
+  const task = data.tasks.find(t => t.id === currentTaskId);
+  if (!task) return;
+  
+  const car = document.getElementById('edit-car').value.trim();
+  const evaluator = document.getElementById('edit-evaluator').value.trim();
+  const date = document.getElementById('edit-date').value;
+  
+  if (!car || !evaluator || !date) {
+    alert('车型、测试人员和日期不能为空');
+    return;
+  }
+  
+  task.car = car;
+  task.vin = document.getElementById('edit-vin').value.trim();
+  task.sys = document.getElementById('edit-sys').value.trim();
+  task.evalVersion = document.getElementById('edit-eval-version').value.trim();
+  task.date = date;
+  task.evaluator = evaluator;
+  
+  saveData();
+  
+  // 更新显示
+  document.getElementById('detail-title').textContent = `${task.car} 智驾交互体验评测`;
+  document.getElementById('detail-info').innerHTML = `
+    <span>📅 <strong>${task.date}</strong></span>
+    <span>👤 <strong>${task.evaluator}</strong></span>
+    ${task.vin ? `<span>VIN: <strong>${task.vin}</strong></span>` : ''}
+    ${task.sys ? `<span>系统: <strong>${task.sys}</strong></span>` : ''}
+    ${task.evalVersion ? `<span>测评版本: <strong>${task.evalVersion}</strong></span>` : ''}
+  `;
+  
+  cancelEditInfo();
+}
+
+// ===== Image Lightbox =====
+function openLightbox(src) {
+  const lb = document.getElementById('image-lightbox');
+  const img = document.getElementById('lightbox-img');
+  img.src = src;
+  lb.classList.add('active');
+}
+function closeLightbox() {
+  document.getElementById('image-lightbox').classList.remove('active');
+}
+
+// ===== Init =====
+(async function() {
+  await loadData();
+  renderTaskList();
+})();
+</script>
+
+<!-- Image Preview Lightbox -->
+<div id="image-lightbox" class="lightbox" onclick="closeLightbox()">
+  <button class="lightbox-close" onclick="closeLightbox()">&times;</button>
+  <img id="lightbox-img" src="" alt="预览">
+</div>
+
+</body>
+</html>
